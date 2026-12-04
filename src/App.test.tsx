@@ -41,7 +41,7 @@ describe('Championship Day', () => {
 
     expect(allFilter).toBeChecked();
 
-    for (let index = 0; index < 7; index += 1) {
+    for (let index = 0; index < 20 && document.activeElement !== allFilter; index += 1) {
       await user.tab();
     }
     expect(allFilter).toHaveFocus();
@@ -66,6 +66,58 @@ describe('Championship Day', () => {
     expect(screen.getByText('Lena Berg')).toBeInTheDocument();
   });
 
+  it('connects each view tab to its panel and supports keyboard navigation', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+
+    const scheduleTab = screen.getByRole('tab', { name: 'Schedule' });
+    const resultsTab = screen.getByRole('tab', { name: 'Results' });
+    const medalsTab = screen.getByRole('tab', { name: 'Medals' });
+    const tabs = [scheduleTab, resultsTab, medalsTab];
+
+    for (const tab of tabs) {
+      const panelId = tab.getAttribute('aria-controls');
+      expect(panelId).not.toBeNull();
+      if (panelId === null) {
+        throw new Error('Expected each view tab to control a panel');
+      }
+      const panel = document.getElementById(panelId);
+      expect(panel).not.toBeNull();
+      expect(panel).toHaveAttribute('role', 'tabpanel');
+      expect(panel).toHaveAttribute('aria-labelledby', tab.id);
+    }
+
+    expect(scheduleTab).toHaveAttribute('aria-selected', 'true');
+    expect(scheduleTab).toHaveAttribute('tabindex', '0');
+    expect(resultsTab).toHaveAttribute('tabindex', '-1');
+    expect(document.getElementById('view-panel-schedule')).not.toHaveAttribute('hidden');
+
+    scheduleTab.focus();
+    await user.keyboard('{ArrowRight}');
+    expect(resultsTab).toHaveFocus();
+    expect(resultsTab).toHaveAttribute('aria-selected', 'true');
+    expect(document.getElementById('view-panel-results')).not.toHaveAttribute('hidden');
+
+    await user.keyboard('{ArrowLeft}');
+    expect(scheduleTab).toHaveFocus();
+    await user.keyboard('{ArrowRight}');
+    expect(resultsTab).toHaveFocus();
+
+    await user.keyboard('{ArrowRight}');
+    expect(medalsTab).toHaveFocus();
+    expect(
+      screen.getByText('Medal ceremonies are published after the final heat.'),
+    ).toBeVisible();
+
+    await user.keyboard('{ArrowRight}');
+    expect(scheduleTab).toHaveFocus();
+
+    await user.keyboard('{End}');
+    expect(medalsTab).toHaveFocus();
+    await user.keyboard('{Home}');
+    expect(scheduleTab).toHaveFocus();
+  });
+
   it('exposes result statuses and a header for the athlete column', async () => {
     const user = userEvent.setup();
     render(<App />);
@@ -77,6 +129,19 @@ describe('Championship Day', () => {
     expect(within(table).getByRole('row', { name: /Sofia Rossi/ })).toHaveTextContent(
       'Eliminated',
     );
+  });
+
+  it('makes the horizontally scrollable results table a named keyboard stop', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    await user.click(screen.getByRole('tab', { name: 'Results' }));
+
+    const region = screen.getByRole('region', { name: 'Heat results' });
+    expect(region).toHaveAttribute('tabindex', '0');
+    expect(region).toContainElement(screen.getByRole('table', { name: 'Heat results' }));
+
+    await user.tab();
+    expect(region).toHaveFocus();
   });
 
   it('exposes distinct sort labels and the current sort direction', async () => {
@@ -183,6 +248,16 @@ describe('Championship Day', () => {
 
     await user.click(favoriteButton);
     expect(favoriteButton).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it('provides an accessible text alternative for the event banner', () => {
+    render(<App />);
+
+    expect(
+      screen.getByRole('img', {
+        name: 'Alpine skiing. Course: 58 gates, 180 m vertical drop.',
+      }),
+    ).toBeInTheDocument();
   });
 
   it('shows a confirmation when the share control is used', async () => {

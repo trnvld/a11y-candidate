@@ -49,22 +49,39 @@ export function App() {
         />
         {isAlertsOpen && <AlertsModal onClose={handleCloseAlerts} />}
         <ViewSwitcher activeView={activeView} onViewChange={setActiveView} />
-        {activeView === 'schedule' && (
-          <section className={css({ display: 'flex', flexDirection: 'column', gap: '4' })}>
-            <SessionFilters activeFilter={activeFilter} onFilterChange={setActiveFilter} />
-            <ScheduleList sessions={visibleSessions} />
-          </section>
-        )}
-        {activeView === 'results' && (
-          <section>
-            <ResultsTable />
-          </section>
-        )}
-        {activeView === 'medals' && (
-          <section>
+        <section
+          id="view-panel-schedule"
+          role="tabpanel"
+          aria-labelledby="view-tab-schedule"
+          hidden={activeView !== 'schedule'}
+          className={css({ display: 'flex', flexDirection: 'column', gap: '4' })}
+        >
+          {activeView === 'schedule' && (
+            <>
+              <SessionFilters activeFilter={activeFilter} onFilterChange={setActiveFilter} />
+              <ScheduleList sessions={visibleSessions} />
+            </>
+          )}
+        </section>
+        <section
+          id="view-panel-results"
+          role="tabpanel"
+          aria-labelledby="view-tab-results"
+          hidden={activeView !== 'results'}
+        >
+          {activeView === 'results' && <ResultsTable />}
+        </section>
+        <section
+          id="view-panel-medals"
+          role="tabpanel"
+          aria-labelledby="view-tab-medals"
+          hidden={activeView !== 'medals'}
+          tabIndex={activeView === 'medals' ? 0 : undefined}
+        >
+          {activeView === 'medals' && (
             <p className={css({ color: 'text.primary', textStyle: 't_medium' })}>{copy.medals}</p>
-          </section>
-        )}
+          )}
+        </section>
       </Stack>
     </main>
   );

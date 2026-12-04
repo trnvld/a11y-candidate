@@ -38,6 +38,10 @@ No event details, athlete names, or available views were changed.
 - The view switcher’s `tablist` pattern remains an audit uncertainty: it has no arrow-key handling or explicit tab-panel relationship, but its anchors remain keyboard-focusable and no WCAG failure was confirmed. It was not changed.
 - `pnpm-lock.yaml` and `pnpm-workspace.yaml` appeared untracked during the session and were left untouched; no package manifest was intentionally edited.
 
+## Subsequent follow-up
+
+The later comprehensive audit resolved the view-switcher uncertainty and identified additional banner-alt and theme-token findings. Those changes and their verification are documented in `specs/bugs/a11y-dashboard-follow-up-verification.md`.
+
 ## Verification result
 
 All implemented findings have targeted regression coverage, the tests, TypeScript check, generated styles, production build, and whitespace check passed. Completion is verified for those checks; visual browser, zoom, and screen-reader verification remain outstanding.

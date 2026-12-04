@@ -1,17 +1,17 @@
 # Accessibility audit: Championship Day
 
 - **Audit date:** 2026-12-04
-- **Status:** Findings documented; fixes implemented after approval
+- **Status:** Findings A11Y-001 through A11Y-012 implemented; A11Y-013's focus stop is implemented, with physical keyboard scrolling still unverified
 - **Standard:** WCAG 2.1, with conformance levels shown for each finding
 - **Scope:** Rendered dashboard interactions and the relevant UI/data implementation, including keyboard access, screen-reader semantics, status communication, text contrast, and responsive layout
 
 ## Method and verification boundaries
 
-I read the complete assignment brief in `README.md`, inspected the application components, styles, data, configuration, and existing tests, and started the app with Vite. The page returned HTTP 200. Chrome headless was launched, but the environment explicitly disallows Chrome remote debugging, so I could not operate the running page for a complete browser-level keyboard audit or inspect its accessibility tree. I did not use a screen reader or claim to have tested one.
+I read the complete assignment brief in `README.md`, inspected the application components, styles, data, configuration, and tests, and ran the app with Vite. Chrome remote debugging is disallowed by system policy, so Playwright/CDP-based browser automation was not used. Windows UI Automation inspected the rendered accessibility tree in isolated Edge and Chrome windows. A 320px-wide browser window was used to inspect all three views; Chrome's UI confirmed 200% zoom and screenshots of all three views were inspected at that setting. Real Chrome Tab navigation reaches the newly named Results scroll region. Narrator was launched, but its spoken output could not be captured; physical arrow-key scrolling of the narrow table remains unverified.
 
 `npx vitest run` passed: **1 test file, 8 tests**. Those `happy-dom`/Testing Library tests confirm existing mouse-driven view switching, session filtering, expansion, alert-dialog open/close, and the share confirmation. They do not verify keyboard behavior, screen-reader output, zoom, or responsive visual behavior.
 
-The findings below are supported by the rendered UI structure implied by the React markup and its data flow. Where a step was not exercised in a browser, that is called out rather than presented as a completed test.
+The findings below are supported by source inspection and, where noted, the rendered accessibility tree. Where a step was not successfully exercised in a browser or with assistive-technology output, that is called out rather than presented as a completed test.
 
 ## Findings
 
@@ -107,11 +107,75 @@ These findings describe the audited pre-fix state. Evidence line numbers refer t
 
 ## Checks with no confirmed finding
 
-- **Default-theme text contrast:** Ratios calculated from the Panda light-theme token values are 5.84:1 for secondary text on white, 17.54:1 for primary text on white, 14.70:1 and 14.37:1 for primary text on the two result-status backgrounds, and 6.71:1 for white text on the brand purple. These sampled pairs meet WCAG 2.1 AA text contrast thresholds. This is a token-value calculation, not pixel sampling of every state.
-- **Responsive layout and zoom:** The source has base/mobile column layouts and a horizontally scrollable results table, which is appropriate for a data table, but 320px rendering and 200% zoom were not verified in a browser. No reflow or text-resizing finding is asserted.
-- **View switcher:** It uses `tablist`/`tab` semantics but has no arrow-key handling or explicit tab-to-panel relationship (`ViewSwitcher.tsx:38-62`). The existing test activates views by mouse. Because the anchors remain sequentially focusable and use click activation, I have not counted this as a confirmed WCAG failure without a browser keyboard/assistive-technology check. Confirm whether to implement a complete tab pattern or use simpler native controls during the approved implementation planning stage.
-- **Screen-reader and keyboard confirmation:** The described semantic and keyboard effects follow from the inspected markup, but NVDA/JAWS/VoiceOver output and real-browser keyboard behavior remain unverified in this environment.
+- **Configured light-theme text contrast (token calculation only):** Ratios calculated from Panda's configured light-theme token values are 5.84:1 for secondary text on white, 17.54:1 for primary text on white, 14.70:1 and 14.37:1 for primary text on the two result-status backgrounds, and 6.71:1 for white text on the brand purple. These sampled token pairs meet WCAG 2.1 AA text-contrast thresholds, but they are not rendered-page measurements. See the follow-up theme-token finding below before drawing conclusions about the actual page.
+- **Responsive layout and zoom:** All three views were visually inspected in a 320px-wide Chrome app window (about 304px of page content). Schedule and Medals fit; Results preserves its table layout in a horizontal scroller, with the rightmost Status column initially clipped. The scroll region is now a named Tab stop. All three views were also visually inspected at browser-confirmed 200% zoom in a 1280px-wide window; no page-level horizontal clipping was apparent. Physical arrow-key scrolling of the narrow table remains unverified; see A11Y-013. No general reflow failure is asserted.
+- **Results table Tab order:** Before the A11Y-013 change, a real Chrome Tab sequence moved from Sort by Rank to Sort by Bib, then to Chrome's Tab search control. After the change, Tab from the Results tab focuses the named Heat results region. Athlete, NOC, Status, and data cells remain static table content, not individual Tab stops. This preserves the expected native data-table interaction model; screen-reader users navigate cells with table-navigation commands.
+- **Theme token activation and rendered contrast:** The follow-up fix now applies `.light` at the document root and uses the configured `surface.base` page-background token. In the 320px screenshot, sampled pixels showed `border.primary` `#7f8591` against `#ffffff` at 3.71:1 and selected-filter fill `#5329ff` against white text at 6.71:1. These are two sampled rendered pairs only; other text, result statuses, focus indicators, and states have not been comprehensively measured.
+- **Screen-reader and keyboard confirmation:** Windows UI Automation exposed the rendered roles and names described above, but actual Narrator speech was not evaluated. Real Chrome Tab focus reaches the named scroll region, but injected arrow keys did not produce reliable horizontal scrolling; physical keyboard behavior remains unverified.
+
+## Follow-up audit: before follow-up changes
+
+The original eight findings describe the pre-fix state and are recorded above for traceability. A second source-and-DOM review was performed after those fixes and before the follow-up changes below. At that point, the app was served by Vite at `http://127.0.0.1:5175/` and returned HTTP 200; `.\node_modules\.bin\vitest.cmd run` passed (1 file, 13 tests). Those tests exercised simulated DOM interactions, not a real browser. The later check confirmed that the user's dev server had been reachable at `http://localhost:5174/` on IPv6 `::1`; during this follow-up, Vite was started locally at `http://127.0.0.1:5174/` for isolated browser checks. A 1280px desktop screenshot and a 320px screenshot of the default Schedule view were captured and visually inspected. Chrome remote debugging remains disabled. Windows UI Automation was used to inspect the rendered page's accessibility tree in Edge, but it does not verify spoken screen-reader output. Real-browser keyboard operation and 200% zoom remain unverified. A temporary axe-core DOM scan is documented in the follow-up verification report; computed contrast remains only partially sampled from rendered pixels.
+
+### A11Y-009 — View tabs were not programmatically connected to their content
+
+- **Status:** Fixed after approval.
+- **Affected element:** Schedule / Results / Medals view switcher and its content (`src/components/ViewSwitcher.tsx`, `src/App.tsx`).
+- **Priority:** Medium; source-supported semantic relationship issue.
+- **Pre-fix reproduction:** Focus one of the view controls and activate Results. The selected state changes and the Results content replaces Schedule, but the tab has no `aria-controls`, and the corresponding section has no `tabpanel` role or `aria-labelledby`. The DOM tests confirmed that view activation worked by mouse; keyboard and screen-reader reproduction were not manually exercised.
+- **User impact:** Assistive technology is told that the controls are tabs and which one is selected, but is not given a programmatic relationship from the selected tab to the content it controls. Users may not know which content belongs to the selected tab.
+- **WCAG 2.1:** 1.3.1 Info and Relationships (A). The missing arrow-key behavior is an ARIA tabs-pattern inconsistency; it is **not** reported as a 2.1.1 Keyboard failure because the anchors remain focusable and Enter activates them.
+- **Pre-fix evidence:** `ViewSwitcher.tsx:43-60` defined a `tablist` and `tab` elements with `aria-selected`, but no `aria-controls`; `App.tsx:53-67` conditionally rendered plain sections without tab-panel semantics. The pre-fix test changed views with `user.click`.
+- **Recommended fix:** Complete the existing tabs pattern: provide a labelled `tabpanel` for each view, connect tabs and panels with stable IDs, and implement tab-key navigation with arrow keys (plus Home/End). Preserve the current labels, views, responsive usability, and mouse activation.
+- **Regression coverage:** `src/App.test.tsx` now asserts the tab/panel ID relationships, selected state, roving `tabIndex`, focus movement, Arrow-key wrapping, Home/End, and the visible Medals panel. The existing view tests retain mouse activation coverage.
+
+### A11Y-010 — The event banner image hid meaningful text from assistive technology
+
+- **Status:** Fixed after approval.
+- **Affected element:** Alpine skiing banner (`src/components/SiteHeader.tsx`).
+- **Priority:** Medium.
+- **Pre-fix reproduction:** Inspect the header with a screen reader or accessibility tree. The banner was exposed as an image with an empty alternative, so its embedded “Alpine skiing” and “Course: 58 gates, 180 m vertical drop” text was omitted. Screen-reader behavior was not manually tested.
+- **User impact:** Users who cannot see the image miss the course information; the event type is only partly repeated elsewhere, and the course details are not repeated in the adjacent header text.
+- **WCAG 2.1:** 1.1.1 Non-text Content (A).
+- **Pre-fix evidence:** `SiteHeader.tsx:67-70` rendered the SVG with `alt=""`; `src/assets/alpine-skiing.svg` contains the two text strings. `fixtures.ts:37-40` repeats the event type and date, but not the course details.
+- **Recommended fix:** Give the image an alternative that conveys its meaningful text, such as “Alpine skiing. Course: 58 gates, 180 m vertical drop.”
+- **Regression coverage:** `src/App.test.tsx` asserts the banner image's accessible name includes the embedded event and course information.
+
+### A11Y-011 — Semantic color tokens were not activated in the document
+
+- **Status:** Configuration mismatch corrected; rendered WCAG impact remains unverified.
+- **Affected element:** Global page and component colors (`index.html`, `src/styles.css`, generated `.panda/styles.css`).
+- **Priority:** Rendering/configuration defect; WCAG impact remains unconfirmed.
+- **Pre-fix evidence:** Source inspection found no `.light` or `.dark` class on the document, while generated semantic color variables were scoped beneath those classes. The global stylesheet requested the undefined `--colors-background-base` variable. The resulting computed colors were not inspected in a browser.
+- **User impact:** The configured text, surface, border, and focus colors may not be applied as intended. The contrast calculations above therefore do not establish the contrast of the current rendered page.
+- **WCAG 2.1:** No failure is claimed yet. Recheck 1.4.3 Contrast (Minimum) (AA) and 1.4.11 Non-text Contrast (AA) after applying the intended theme and inspecting rendered states.
+- **Pre-fix evidence:** `index.html:2-8` had no theme class; `panda.config.ts:15-17` defines `surface.base`, not `background.base`; `src/styles.css:11` used `--colors-background-base`; generated `.panda/styles.css` scopes semantic variables beneath `.light` and `.dark`.
+- **Implementation:** `index.html` now applies the configured light theme and `src/styles.css` uses `--colors-surface-base`. The production page and stylesheet returned HTTP 200 and included the theme class and token definitions.
+- **Verification limitation:** Token calculations are recorded below; computed styles and pixels were not inspected in a browser.
+
+### A11Y-012 — Light-theme control boundaries had insufficient non-text contrast
+
+- **Status:** Corrected after contrast analysis and included in the approved theme-token verification scope.
+- **Affected element:** Outlines around filter chips, icon buttons, Details buttons, and the alert dialog Close button.
+- **Priority:** Medium.
+- **Pre-fix reproduction:** In the configured light palette, compare an unchecked control's `border.primary` against its adjacent surface. The configured border was `#d7d9de` against white (`#ffffff`) or the light surface (`#f5f6f9`).
+- **User impact:** Users with low vision may have difficulty identifying the boundary of these interactive controls.
+- **WCAG 2.1:** 1.4.11 Non-text Contrast (AA); required component-boundary information needs at least 3:1 contrast against adjacent colors.
+- **Evidence:** `panda.config.ts` used `#d7d9de` for light `border.primary`, a calculated contrast of 1.41:1 against white and 1.31:1 against `surface.base_alt`. The token is used on the controls in `SessionFilters.tsx`, `SiteHeader.tsx`, `ScheduleList.tsx`, and `AlertsModal.tsx`.
+- **Fix:** The light `border.primary` token is now `#7f8591`; the dark token is `#9ba2b0`. Calculated light-token contrast is 3.71:1 against white, 3.43:1 against `surface.base_alt`, and 3.25:1 against `surface.subtle`. The corresponding dark-token ratios are 6.84:1 against `surface.base`, 5.36:1 against `surface.base_alt`, and 3.91:1 against `surface.subtle`.
+- **Suggested regression test:** Recalculate configured border-to-surface ratios whenever either theme's `border.primary` or adjacent surface values change; confirm representative control boundaries in a real browser.
+
+### A11Y-013 — Narrow results table may not be keyboard-scrollable
+
+- **Status:** A named, keyboard-focusable region is implemented; physical arrow-key scrolling remains unverified, so no WCAG failure is confirmed.
+- **Affected element:** The horizontal overflow wrapper around the Results table (`src/components/ResultsTable.tsx`).
+- **Pre-fix reproduction:** At a 320px-wide Chrome app window, open Results. The table is wider than its viewport and the Status column is initially clipped. Tab through the table controls: focus reached Sort by Rank and Sort by Bib, then left the page for Chrome's Tab search control. The table node was not keyboard-focusable and exposed no UI Automation scroll pattern; no separate wrapper focus stop appeared in the Tab sequence.
+- **User impact:** Keyboard-only users may not be able to reveal or read the off-screen right-hand table columns, including result statuses, if the browser does not scroll the region from the keyboard.
+- **WCAG 2.1:** Potential 2.1.1 Keyboard (A) issue if horizontal scrolling cannot be operated by keyboard. The data table's two-dimensional layout can qualify for the 1.4.10 Reflow (AA) exception; no 1.4.10 failure is claimed.
+- **Evidence and uncertainty:** The narrow screenshot shows horizontal overflow and clipped Status text. The wrapper now has `role="region"`, the accessible name “Heat results,” `tabIndex={0}`, and a visible focus outline. In Chrome, Tab from Results focused a UIA `Group` named Heat results with `IsKeyboardFocusable=true`; a screenshot showed its focus outline. Repeated injected ArrowRight events did not visibly scroll the table, but this input method was not reliable for arrow-key interaction. A physical keyboard check is still needed to verify the final scroll behavior.
+- **Fix implemented:** The existing overflow wrapper is now a named, keyboard-focusable region with a visible focus indicator. Table semantics, sort controls, data, and mouse/touch behavior are unchanged.
+- **Regression coverage:** `src/App.test.tsx` asserts the region name, focusability, table relationship, and Tab focus. Physical keyboard scrolling remains a manual verification item.
 
 ## Approval gate
 
-The findings were reviewed and approved before planning. The approved fixes have since been implemented; the verification report records completed checks and remaining browser/assistive-technology limitations.
+Findings A11Y-001 through A11Y-008 were reviewed and approved before the original fixes. Findings A11Y-009 through A11Y-011 were approved and implemented; A11Y-012 was identified during approved contrast verification and corrected within that scope. The user approved the A11Y-013 fix plan, and its focusable-region change is implemented. Physical arrow-key scrolling remains unverified; see `specs/bugs/a11y-results-table-keyboard-scroll-verification.md`.

@@ -20,6 +20,16 @@ const tableClass = css({
   w: 'full',
 });
 
+const scrollRegionClass = css({
+  overflowX: 'auto',
+  _focusVisible: {
+    outlineColor: 'focus.default',
+    outlineOffset: '0.125rem',
+    outlineStyle: 'solid',
+    outlineWidth: '0.125rem',
+  },
+});
+
 const captionClass = css({
   color: 'text.primary',
   pb: '3',
@@ -99,7 +109,12 @@ export function ResultsTable() {
 
   return (
     <Box>
-      <Box overflowX="auto">
+      <Box
+        role="region"
+        aria-label={copy.resultsCaption}
+        tabIndex={0}
+        className={scrollRegionClass}
+      >
         <table className={tableClass}>
           <caption className={captionClass}>{copy.resultsCaption}</caption>
           <thead>

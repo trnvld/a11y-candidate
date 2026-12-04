@@ -4,7 +4,7 @@
 
 This is a self-contained React exercise presenting a one-day alpine skiing competition dashboard. The assignment brief is in `README.md`. The requested audit scope includes view switching, session filtering, alert preferences, session expansion, competition results, keyboard and screen-reader access, low vision, zoom, and narrow-to-desktop layouts.
 
-Preserve the event details, athlete names, available views, mouse interactions, and current application structure. The session filter must remain a single-choice control with exactly one of Live only, All sessions, or Finished selected. Accessibility changes were implemented only after the audit and plan were approved; see `specs/bugs/a11y-dashboard-fix-plan.md` and `specs/bugs/a11y-dashboard-verification.md`.
+Preserve the event details, athlete names, available views, mouse interactions, and current application structure. The session filter must remain a single-choice control with exactly one of Live only, All sessions, or Finished selected. Accessibility changes were implemented only after the audit and plans were approved; see the original and follow-up plans and verification reports under `specs/bugs/`.
 
 ## Technology and architecture
 
@@ -23,7 +23,7 @@ Preserve the event details, athlete names, available views, mouse interactions, 
 - Alert preferences: toggle two checkboxes and close with the Close button or Escape.
 - Results: sort by Rank or Bib and read athlete, NOC, and status columns.
 
-The Vitest suite covers the heading and sessions, mouse selection and keyboard operation of the filter, mouse view changes, session expansion, alert-dialog semantics/focus, result text/headers/sorting, and header action names/states. It does not verify actual browser rendering at narrow widths or screen-reader output.
+The Vitest suite covers the heading and sessions, mouse and keyboard operation of the single-choice filter, mouse and keyboard view switching (including tab/panel relationships), session expansion, alert-dialog semantics/focus, result text/headers/sorting, the named keyboard-focusable Results scroll region, the banner image alternative, and header action names/states. It does not verify physical keyboard scrolling in a browser or screen-reader output.
 
 ## Scripts and verification environment
 
@@ -38,10 +38,10 @@ The Vitest suite covers the heading and sessions, mouse selection and keyboard o
 | `test` | Vitest run |
 | `test:coverage` | Vitest with coverage |
 
-The run/test preparation scripts invoke `pnpm`, while `pnpm` is not available on the command path in this environment. Panda output was generated directly, Vite was started directly, and the final direct Vitest run passed (1 test file, 13 tests). The test environment is `happy-dom` with Testing Library and `user-event`; these tests are useful interaction checks but are not browser or assistive-technology tests.
+The run/test preparation scripts invoke `pnpm`, while `pnpm` is not available on the command path in this environment. Panda output was generated directly, Vite was run directly, and the latest targeted Vitest run passed (1 test file, 16 tests). TypeScript and the production build passed. Biome did not complete in earlier attempts and was not run in the latest verification. The test environment is `happy-dom` with Testing Library and `user-event`; these tests simulate keyboard and mouse interactions but are not physical-keyboard or assistive-technology tests.
 
 ## Audit limitations
 
-The Vite page responded successfully. Chrome’s remote-debugging interface is disabled by system policy, preventing interactive browser automation and a complete keyboard-only rendered-page pass. No screen reader was available or used. The existing tests exercise mouse-driven DOM interactions, not actual keyboard, screen-reader, 200% zoom, or 320px viewport behavior. Findings below distinguish direct markup/data evidence from behavior still needing manual verification.
+The development and production pages responded successfully, including the final production HTML and CSS (HTTP 200). A local Vite instance at `127.0.0.1:5174` was used for isolated browser checks. All three views were visually inspected in a 320px-wide Chrome app window and at browser-confirmed 200% zoom. Results requires horizontal scrolling at the narrow width; its overflow region is now a named Tab stop with a visible focus outline, but physical arrow-key scrolling remains unverified. Chrome’s remote-debugging interface is disabled by system policy. Windows UI Automation inspected the rendered page accessibility tree in Edge and Chrome, including the view tabs, session-filter radios, Results table, and the focusable scroll region. A temporary axe-core DOM scan found no violations in the tested views/dialog. Narrator was launched, but its spoken output could not be captured or evaluated; the UIA tree check is not a full screen-reader test. Real Chrome Tab focus order was checked; arrow-key tab navigation remains unverified.
 
 At audit start, `.github/` was already untracked; it was left untouched. `pnpm-lock.yaml` and `pnpm-workspace.yaml` appeared untracked later in the session and were not edited. Generated dependencies and Panda/build output are ignored.

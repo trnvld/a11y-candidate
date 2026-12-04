@@ -66,7 +66,7 @@ export function SiteHeader({ manageAlertsButtonRef, onManageAlerts }: SiteHeader
         <Stack gap="3">
           <img
             src={alpineSkiing}
-            alt=""
+            alt="Alpine skiing. Course: 58 gates, 180 m vertical drop."
             className={css({
               borderRadius: 'lg',
               h: 'auto',

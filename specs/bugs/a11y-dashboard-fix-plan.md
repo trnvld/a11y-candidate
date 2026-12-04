@@ -68,3 +68,5 @@ The findings and this plan were approved before implementation. The view-switche
 ## 9. Implementation and verification outcome
 
 The approved changes are implemented in the listed components and `src/App.test.tsx`; see `specs/bugs/a11y-dashboard-verification.md` for requirement traceability, exact checks, and remaining limitations. The existing fixtures retain the event details and athlete names, and all three views remain available.
+
+The view-switcher semantics and theme-token issues later identified in the comprehensive follow-up audit are addressed separately in `specs/bugs/a11y-dashboard-follow-up-fix-plan.md` and `specs/bugs/a11y-dashboard-follow-up-verification.md`.
