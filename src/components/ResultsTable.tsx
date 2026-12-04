@@ -67,6 +67,9 @@ const standingClass = {
   Eliminated: css({ bg: 'feedback.error.bg', color: 'text.primary' }),
 } as const;
 
+const ariaSortDirection = (direction: SortDirection): 'ascending' | 'descending' =>
+  direction === 'asc' ? 'ascending' : 'descending';
+
 const flipDirection = (direction: SortDirection): SortDirection =>
   direction === 'asc' ? 'desc' : 'asc';
 
@@ -101,29 +104,43 @@ export function ResultsTable() {
           <caption className={captionClass}>{copy.resultsCaption}</caption>
           <thead>
             <tr>
-              <th className={headerCellClass}>
+              <th
+                scope="col"
+                aria-sort={column === 'rank' ? ariaSortDirection(directions.rank) : undefined}
+                className={headerCellClass}
+              >
                 <button
                   type="button"
-                  aria-label="Sort by rank"
+                  aria-label={`Sort by ${copy.rank}`}
                   className={sortButtonClass}
                   onClick={() => handleSort('rank')}
                 >
                   {copy.rank}
                 </button>
               </th>
-              <th className={headerCellClass}>
+              <th
+                scope="col"
+                aria-sort={column === 'bib' ? ariaSortDirection(directions.bib) : undefined}
+                className={headerCellClass}
+              >
                 <button
                   type="button"
-                  aria-label="Sort by rank"
+                  aria-label={`Sort by ${copy.bib}`}
                   className={sortButtonClass}
                   onClick={() => handleSort('bib')}
                 >
                   {copy.bib}
                 </button>
               </th>
-              <th className={headerCellClass} />
-              <th className={headerCellClass}>{copy.noc}</th>
-              <th className={headerCellClass}>{copy.status}</th>
+              <th scope="col" className={headerCellClass}>
+                {copy.athlete}
+              </th>
+              <th scope="col" className={headerCellClass}>
+                {copy.noc}
+              </th>
+              <th scope="col" className={headerCellClass}>
+                {copy.status}
+              </th>
             </tr>
           </thead>
           <tbody>
@@ -133,22 +150,12 @@ export function ResultsTable() {
                 <td className={bodyCellClass}>{row.bib}</td>
                 <td className={bodyCellClass}>{row.athlete}</td>
                 <td className={bodyCellClass}>{row.noc}</td>
-                <td className={cx(bodyCellClass, standingClass[row.standing])}>
-                  {copy.statusMark}
-                </td>
+                <td className={cx(bodyCellClass, standingClass[row.standing])}>{row.standing}</td>
               </tr>
             ))}
           </tbody>
         </table>
       </Box>
-      <table className={css({ srOnly: true })}>
-        <caption>{copy.resultsCaption}</caption>
-        <tbody>
-          <tr>
-            <td>{copy.statusMark}</td>
-          </tr>
-        </tbody>
-      </table>
     </Box>
   );
 }

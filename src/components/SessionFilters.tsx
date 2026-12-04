@@ -19,11 +19,12 @@ const chipClass = css({
   cursor: 'pointer',
   display: 'inline-flex',
   h: '10',
+  gap: '2',
   px: '4',
   textStyle: 't_small',
   userSelect: 'none',
   _hover: { bg: 'surface.subtle' },
-  _focusVisible: {
+  _focusWithin: {
     outlineColor: 'focus.default',
     outlineOffset: '0.125rem',
     outlineStyle: 'solid',
@@ -38,27 +39,48 @@ const selectedChipClass = css({
   _hover: { bg: 'action.brand_hover' },
 });
 
+const filterGroupClass = css({
+  border: '0',
+  m: '0',
+  minW: '0',
+  p: '0',
+});
+
+const legendClass = css({ srOnly: true });
+
+const radioClass = css({
+  accentColor: 'graphics.brand',
+  flexShrink: '0',
+  h: '4',
+  w: '4',
+});
+
+const selectedRadioClass = css({ accentColor: 'text.on_brand' });
+
 export function SessionFilters({ activeFilter, onFilterChange }: SessionFiltersProps) {
   return (
-    <Flex direction={{ base: 'column', md: 'row' }} gap="2">
-      {sessionFilters.map((filter, index) => {
-        const isSelected = filter.id === activeFilter;
+    <fieldset className={filterGroupClass}>
+      <legend className={legendClass}>Filter sessions</legend>
+      <Flex direction={{ base: 'column', md: 'row' }} gap="2">
+        {sessionFilters.map((filter) => {
+          const isSelected = filter.id === activeFilter;
 
-        return (
-          <div
-            key={filter.id}
-            className={cx(chipClass, isSelected && selectedChipClass)}
-            {...{
-              role: 'button',
-              tabIndex: index === 0 ? 0 : -1,
-              onClick: () => onFilterChange(filter.id),
-            }}
-          >
-            {filter.label}
-          </div>
-        );
-      })}
-    </Flex>
+          return (
+            <label key={filter.id} className={cx(chipClass, isSelected && selectedChipClass)}>
+              <input
+                type="radio"
+                name="session-filter"
+                value={filter.id}
+                checked={isSelected}
+                onChange={() => onFilterChange(filter.id)}
+                className={cx(radioClass, isSelected && selectedRadioClass)}
+              />
+              {filter.label}
+            </label>
+          );
+        })}
+      </Flex>
+    </fieldset>
   );
 }
 

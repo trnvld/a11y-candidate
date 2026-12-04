@@ -1,6 +1,6 @@
 import { css } from 'styled-system/css';
 import { Stack } from 'styled-system/jsx';
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { AlertsModal } from './components/AlertsModal';
 import { ResultsTable } from './components/ResultsTable';
@@ -14,10 +14,20 @@ export function App() {
   const [activeView, setActiveView] = useState<ViewId>('schedule');
   const [activeFilter, setActiveFilter] = useState<SessionFilterId>('all');
   const [isAlertsOpen, setIsAlertsOpen] = useState(false);
+  const manageAlertsButtonRef = useRef<HTMLButtonElement>(null);
+  const shouldRestoreAlertsFocus = useRef(false);
 
   const handleCloseAlerts = useCallback(() => {
+    shouldRestoreAlertsFocus.current = true;
     setIsAlertsOpen(false);
   }, []);
+
+  useEffect(() => {
+    if (!isAlertsOpen && shouldRestoreAlertsFocus.current) {
+      shouldRestoreAlertsFocus.current = false;
+      manageAlertsButtonRef.current?.focus();
+    }
+  }, [isAlertsOpen]);
 
   const visibleSessions = filterSessions(sessions, activeFilter);
 
@@ -33,7 +43,10 @@ export function App() {
       })}
     >
       <Stack gap="6">
-        <SiteHeader onManageAlerts={() => setIsAlertsOpen(true)} />
+        <SiteHeader
+          manageAlertsButtonRef={manageAlertsButtonRef}
+          onManageAlerts={() => setIsAlertsOpen(true)}
+        />
         {isAlertsOpen && <AlertsModal onClose={handleCloseAlerts} />}
         <ViewSwitcher activeView={activeView} onViewChange={setActiveView} />
         {activeView === 'schedule' && (

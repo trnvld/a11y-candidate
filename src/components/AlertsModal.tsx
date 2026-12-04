@@ -1,8 +1,17 @@
 import { css } from 'styled-system/css';
 import { Stack } from 'styled-system/jsx';
-import { type KeyboardEvent, useEffect, useRef } from 'react';
+import { useEffect, useRef } from 'react';
 
 import { copy } from '../data/fixtures';
+
+const focusableSelector = [
+  'button:not([disabled])',
+  'input:not([disabled])',
+  'select:not([disabled])',
+  'textarea:not([disabled])',
+  'a[href]',
+  '[tabindex]:not([tabindex="-1"])',
+].join(', ');
 
 export interface AlertsModalProps {
   onClose: () => void;
@@ -51,17 +60,47 @@ const labelClass = css({
 });
 
 export function AlertsModal({ onClose }: AlertsModalProps) {
+  const dialogRef = useRef<HTMLDivElement>(null);
   const heatChangesRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     heatChangesRef.current?.focus();
-  }, []);
 
-  const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    if (event.key === 'Escape') {
-      onClose();
-    }
-  };
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        onClose();
+        return;
+      }
+
+      if (event.key !== 'Tab') {
+        return;
+      }
+
+      const dialog = dialogRef.current;
+      const focusableElements = dialog?.querySelectorAll<HTMLElement>(focusableSelector);
+      if (!dialog || !focusableElements?.length) {
+        event.preventDefault();
+        return;
+      }
+
+      const firstElement = focusableElements[0];
+      const lastElement = focusableElements[focusableElements.length - 1];
+      const activeElement = document.activeElement;
+      const activeElementIsInside = dialog.contains(activeElement);
+
+      if (event.shiftKey && (!activeElementIsInside || activeElement === firstElement)) {
+        event.preventDefault();
+        lastElement?.focus();
+      } else if (!event.shiftKey && (!activeElementIsInside || activeElement === lastElement)) {
+        event.preventDefault();
+        firstElement?.focus();
+      }
+    };
+
+    document.addEventListener('keydown', handleKeyDown);
+    return () => document.removeEventListener('keydown', handleKeyDown);
+  }, [onClose]);
 
   return (
     <div
@@ -77,8 +116,10 @@ export function AlertsModal({ onClose }: AlertsModalProps) {
       })}
     >
       <div
+        ref={dialogRef}
         role="dialog"
-        onKeyDown={handleKeyDown}
+        aria-modal="true"
+        aria-labelledby="alert-preferences-title"
         className={css({
           bg: 'surface.elevated',
           borderColor: 'border.secondary',
@@ -92,7 +133,10 @@ export function AlertsModal({ onClose }: AlertsModalProps) {
         })}
       >
         <Stack gap="4">
-          <h2 className={css({ color: 'text.primary', textStyle: 'h_small' })}>
+          <h2
+            id="alert-preferences-title"
+            className={css({ color: 'text.primary', textStyle: 'h_small' })}
+          >
             {copy.alertTitle}
           </h2>
           <Stack gap="3">

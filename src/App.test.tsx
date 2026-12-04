@@ -1,4 +1,6 @@
-import { render, screen } from '@testing-library/react';
+import '@testing-library/jest-dom/vitest';
+
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 
@@ -23,10 +25,36 @@ describe('Championship Day', () => {
     const user = userEvent.setup();
     render(<App />);
 
-    await user.click(screen.getByRole('button', { name: 'Finished' }));
+    await user.click(screen.getByRole('radio', { name: 'Finished' }));
 
     expect(screen.getByText('Heat 2')).toBeInTheDocument();
     expect(screen.queryByText('Heat 1')).not.toBeInTheDocument();
+  });
+
+  it('selects exactly one session filter with the keyboard', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+
+    const liveFilter = screen.getByRole('radio', { name: 'Live only' });
+    const allFilter = screen.getByRole('radio', { name: 'All sessions' });
+    const finishedFilter = screen.getByRole('radio', { name: 'Finished' });
+
+    expect(allFilter).toBeChecked();
+
+    for (let index = 0; index < 7; index += 1) {
+      await user.tab();
+    }
+    expect(allFilter).toHaveFocus();
+
+    await user.keyboard('{ArrowLeft}');
+    expect(liveFilter).toBeChecked();
+    expect(allFilter).not.toBeChecked();
+    expect(finishedFilter).not.toBeChecked();
+
+    await user.keyboard('{ArrowRight}');
+    expect(allFilter).toBeChecked();
+    expect(liveFilter).not.toBeChecked();
+    expect(finishedFilter).not.toBeChecked();
   });
 
   it('shows an athlete when Results is chosen', async () => {
@@ -36,6 +64,48 @@ describe('Championship Day', () => {
     await user.click(screen.getByRole('tab', { name: 'Results' }));
 
     expect(screen.getByText('Lena Berg')).toBeInTheDocument();
+  });
+
+  it('exposes result statuses and a header for the athlete column', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    await user.click(screen.getByRole('tab', { name: 'Results' }));
+
+    const table = screen.getByRole('table', { name: 'Heat results' });
+    expect(within(table).getByRole('columnheader', { name: 'Athlete' })).toBeInTheDocument();
+    expect(within(table).getByRole('row', { name: /Lena Berg/ })).toHaveTextContent('Qualified');
+    expect(within(table).getByRole('row', { name: /Sofia Rossi/ })).toHaveTextContent(
+      'Eliminated',
+    );
+  });
+
+  it('exposes distinct sort labels and the current sort direction', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    await user.click(screen.getByRole('tab', { name: 'Results' }));
+
+    const table = screen.getByRole('table', { name: 'Heat results' });
+    const rankHeader = within(table).getByRole('columnheader', { name: 'Rank' });
+    const bibHeader = within(table).getByRole('columnheader', { name: 'Bib' });
+    expect(screen.getByRole('button', { name: 'Sort by Rank' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Sort by Bib' })).toBeInTheDocument();
+    expect(rankHeader).toHaveAttribute('aria-sort', 'ascending');
+    expect(bibHeader).not.toHaveAttribute('aria-sort');
+
+    await user.click(screen.getByRole('button', { name: 'Sort by Rank' }));
+    expect(rankHeader).toHaveAttribute('aria-sort', 'descending');
+
+    await user.click(screen.getByRole('button', { name: 'Sort by Bib' }));
+    expect(rankHeader).not.toHaveAttribute('aria-sort');
+    expect(bibHeader).toHaveAttribute('aria-sort', 'descending');
+    expect(
+      [...table.querySelectorAll('tbody tr')].map(
+        (row) => row.querySelector('td:nth-child(3)')?.textContent,
+      ),
+    ).toEqual(['Hana Novak', 'Maya Chen', 'Lena Berg', 'Sofia Rossi']);
+
+    await user.click(screen.getByRole('button', { name: 'Sort by Bib' }));
+    expect(bibHeader).toHaveAttribute('aria-sort', 'ascending');
   });
 
   it('shows the medal ceremonies note when Medals is chosen', async () => {
@@ -67,18 +137,59 @@ describe('Championship Day', () => {
     const user = userEvent.setup();
     render(<App />);
 
-    await user.click(screen.getByRole('button', { name: 'Manage alerts' }));
+    const manageAlertsButton = screen.getByRole('button', { name: 'Manage alerts' });
+    await user.click(manageAlertsButton);
     expect(screen.getByText('Heat changes')).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Close' }));
     expect(screen.queryByText('Heat changes')).not.toBeInTheDocument();
+    expect(manageAlertsButton).toHaveFocus();
+  });
+
+  it('names the modal, contains keyboard focus, and restores focus on Escape', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+
+    const manageAlertsButton = screen.getByRole('button', { name: 'Manage alerts' });
+    await user.click(manageAlertsButton);
+
+    const dialog = screen.getByRole('dialog', { name: 'Alert preferences' });
+    const heatChanges = screen.getByRole('checkbox', { name: 'Heat changes' });
+    const medalCeremonies = screen.getByRole('checkbox', { name: 'Medal ceremonies' });
+    const closeButton = screen.getByRole('button', { name: 'Close' });
+    expect(dialog).toHaveAttribute('aria-modal', 'true');
+    expect(heatChanges).toHaveFocus();
+
+    await user.tab();
+    expect(medalCeremonies).toHaveFocus();
+    await user.tab();
+    expect(closeButton).toHaveFocus();
+    await user.tab();
+    expect(heatChanges).toHaveFocus();
+    await user.tab({ shift: true });
+    expect(closeButton).toHaveFocus();
+
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(manageAlertsButton).toHaveFocus();
+  });
+
+  it('exposes the star toggle name and pressed state', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+
+    const favoriteButton = screen.getByRole('button', { name: 'Favorite' });
+    expect(favoriteButton).toHaveAttribute('aria-pressed', 'false');
+
+    await user.click(favoriteButton);
+    expect(favoriteButton).toHaveAttribute('aria-pressed', 'true');
   });
 
   it('shows a confirmation when the share control is used', async () => {
     const user = userEvent.setup();
     render(<App />);
 
-    await user.click(screen.getByRole('button', { name: 'Menu' }));
+    await user.click(screen.getByRole('button', { name: 'Copy link' }));
 
     expect(screen.getByText('Link copied')).toBeInTheDocument();
   });

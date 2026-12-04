@@ -1,6 +1,6 @@
 import { css } from 'styled-system/css';
 import { Flex, Stack } from 'styled-system/jsx';
-import { useState } from 'react';
+import { type RefObject, useState } from 'react';
 
 import alpineSkiing from '../assets/alpine-skiing.svg';
 import { copy } from '../data/fixtures';
@@ -47,10 +47,11 @@ const manageAlertsClass = css({
 });
 
 export interface SiteHeaderProps {
+  manageAlertsButtonRef: RefObject<HTMLButtonElement | null>;
   onManageAlerts: () => void;
 }
 
-export function SiteHeader({ onManageAlerts }: SiteHeaderProps) {
+export function SiteHeader({ manageAlertsButtonRef, onManageAlerts }: SiteHeaderProps) {
   const [isStarFilled, setIsStarFilled] = useState(false);
   const [hasCopiedLink, setHasCopiedLink] = useState(false);
 
@@ -81,6 +82,8 @@ export function SiteHeader({ onManageAlerts }: SiteHeaderProps) {
           <Flex gap="2" wrap="wrap">
             <button
               type="button"
+              aria-label="Favorite"
+              aria-pressed={isStarFilled}
               className={iconButtonClass}
               onClick={() => setIsStarFilled((current) => !current)}
             >
@@ -96,7 +99,7 @@ export function SiteHeader({ onManageAlerts }: SiteHeaderProps) {
             </button>
             <button
               type="button"
-              aria-label="Menu"
+              aria-label="Copy link"
               className={iconButtonClass}
               onClick={() => setHasCopiedLink(true)}
             >
@@ -128,7 +131,12 @@ export function SiteHeader({ onManageAlerts }: SiteHeaderProps) {
                 <path d="M8 11.1l7-3.6M8 12.9l7 3.6" stroke="currentColor" strokeWidth="1.6" />
               </svg>
             </button>
-            <button type="button" className={manageAlertsClass} onClick={onManageAlerts}>
+            <button
+              ref={manageAlertsButtonRef}
+              type="button"
+              className={manageAlertsClass}
+              onClick={onManageAlerts}
+            >
               {copy.manageAlerts}
             </button>
           </Flex>
